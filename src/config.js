@@ -18,7 +18,7 @@ function getActiveProfileName() {
 }
 
 const DEFAULTS = {
-  url: 'https://example.com',
+  url: '__DEMO__',
   width: 1200,
   height: 800,
   title: 'Site to Desktop',

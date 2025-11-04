@@ -33,7 +33,9 @@ Notes:
 ## Project structure and architecture
 
 - Entry: main.js
-  - Initializes logging, security hardening, loads config, creates main window, installs tray, IPC, and offline fallback. Enforces single-instance.
+  - Initializes logging, **STRICT LICENSE VALIDATION** (cannot be bypassed), security hardening, loads config, creates main window, installs tray, IPC, and offline fallback. Enforces single-instance.
+- License Guard: src/license-guard.js
+  - **CRITICAL MODULE** - Obfuscated license enforcement that validates purchase codes against the Elite Licenser API. Blocks all app functionality if validation fails. Includes periodic re-validation during runtime.
 - Preload: src/preload.js
   - Exposes a minimal API: getVersion(), takeSnapshot(). No nodeIntegration in renderer; contextIsolation enabled.
 - Window management: src/window.js
@@ -55,14 +57,36 @@ Notes:
 ## Configuration surface
 
 - config.json (repo root) provides base values; user overrides are persisted automatically.
+  - **licenseKey** (REQUIRED): CodeCanyon purchase code for license validation
+  - **licenseApi**: Elite Licenser API endpoint (default: https://zarachtech.com.ng/wp-json/licensor/license/view)
   - url, width, height, title, kiosk
   - rules: { allow: string[], deny: string[], inject: { [origin]: { css?: string, js?: string } } }
   - profiles: { [name]: Partial<config> } // per-profile overrides merged when run with that profile
 
 Behavior highlights
+- **LICENSE ENFORCEMENT**: App will NOT start without a valid license key in config.json. Shows license failure page with activation instructions if validation fails.
+- License is validated on startup and periodically re-validated every hour during runtime.
 - External navigation opens in the default browser unless explicitly allowed via rules.
 - Offline fallback: if navigation fails, the app loads the latest snapshot if available.
 - Downloads save to the OS Downloads folder by default.
+
+## License Activation Workflow
+
+1. User purchases the app from CodeCanyon
+2. User downloads and extracts the source code
+3. User opens `config.json` and adds their purchase code:
+   ```json
+   {
+     "licenseKey": "THEIR-PURCHASE-CODE",
+     "licenseApi": "https://zarachtech.com.ng/wp-json/licensor/license/view",
+     ...
+   }
+   ```
+4. User builds the app: `npm run dist`
+5. Built app validates license on every launch
+6. If validation fails, user sees license-failure.html with instructions
+
+**IMPORTANT**: The license guard (src/license-guard.js) uses obfuscation and strict enforcement. Do NOT modify or remove license validation code.
 
 ## CI / Misc
 

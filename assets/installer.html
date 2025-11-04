@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>First-time Setup</title>
+  <style>body{font-family:system-ui;margin:0;padding:16px} h1{margin:0 0 12px} .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px} label{font-size:12px;color:#666} input,button,select{padding:8px;width:100%;box-sizing:border-box} .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}</style>
+</head>
+<body>
+  <h1>Welcome — Setup</h1>
+  <div class="grid">
+    <div>
+      <label>Product name</label>
+      <input id="productName" placeholder="Your App" />
+    </div>
+    <div>
+      <label>Primary color</label>
+      <input id="primary" type="color" value="#2f80ed" />
+    </div>
+    <div>
+      <label>Website URL</label>
+      <input id="url" placeholder="https://your-site.com" />
+    </div>
+    <div>
+      <label>Profile</label>
+      <input id="profile" placeholder="main" />
+    </div>
+    <div>
+      <label>Icon (PNG)</label>
+      <input id="icon" type="file" accept="image/png" />
+    </div>
+  </div>
+
+  <h3>License</h3>
+  <div class="grid">
+    <div>
+      <label>Purchase/License code</label>
+      <input id="license" placeholder="XXXX-XXXX-XXXX-XXXX" />
+    </div>
+    <div>
+      <label>Elite Licenser API URL</label>
+      <input id="licenseApi" value="https://zarachtech.com.ng/wp-json/licensor/license/view" />
+    </div>
+  </div>
+
+  <div class="actions">
+    <span id="status" style="flex:1;color:#666"></span>
+    <button id="save">Apply & Launch</button>
+  </div>
+
+  <script>
+    const qs=(id)=>document.getElementById(id);
+    document.getElementById('save').addEventListener('click', async ()=>{
+      const fd = new FormData();
+      const payload = {
+        productName: qs('productName').value.trim(),
+        primary: qs('primary').value,
+        url: qs('url').value.trim(),
+        profile: qs('profile').value.trim() || 'main',
+        licenseKey: qs('license').value.trim(),
+        licenseApi: qs('licenseApi').value.trim()
+      };
+      const file = qs('icon').files[0];
+      let iconPath = '';
+      if (file) {
+        // Save icon to a temp path via browser read -> send as base64
+        const ab = await file.arrayBuffer();
+        const b64 = btoa(String.fromCharCode(...new Uint8Array(ab)));
+        payload.iconBase64 = 'data:image/png;base64,'+b64;
+      }
+      qs('status').textContent = 'Applying…';
+      const ok = await window.siteToDesktop.installerApply?.(payload);
+      qs('status').textContent = ok ? 'Done. Launching…' : 'Failed to validate/license. Check your entries.';
+    });
+  </script>
+</body>
+</html>

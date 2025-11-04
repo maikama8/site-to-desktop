@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Notification: ElectronNotification } = require('electron');
 const log = require('electron-log');
+const path = require('path');
 
 const { loadAppConfig, watchConfig } = require('./src/config');
 const { createMainWindow } = require('./src/window');
@@ -11,6 +12,9 @@ const { relaunchWithProfile } = require('./src/profile');
 const { getConfigSummary, updateConfig } = require('./src/config_api');
 const { buildMenu } = require('./src/menu');
 const { getStatus: getLicenseStatus, validateLicense } = require('./src/license');
+// CRITICAL: License enforcement module - DO NOT REMOVE
+const { enforceLicense, startPeriodicValidation } = require('./src/license-guard');
+const { performIntegrityCheck, watchLicenseFiles, startPeriodicIntegrityCheck } = require('./src/license-integrity');
 
 log.initialize({ preload: true });
 
@@ -33,6 +37,99 @@ app.whenReady().then(async () => {
   // Apply runtime app name (affects macOS menu/dock)
   try { app.setName(currentConfig.productName || currentConfig.title || app.getName()); } catch {}
 
+  // CRITICAL: Check file integrity BEFORE license validation
+  log.info('Checking license system integrity...');
+  const integrityCheck = performIntegrityCheck(app.getAppPath());
+  
+  if (!integrityCheck.valid) {
+    log.error('LICENSE SYSTEM INTEGRITY FAILED:', integrityCheck.error);
+    // Create integrity failure window
+    const failWindow = new BrowserWindow({
+      width: 800,
+      height: 700,
+      title: 'System Error',
+      resizable: false,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      }
+    });
+    
+    await failWindow.loadFile(path.join(app.getAppPath(), 'assets', 'license-failure.html'));
+    
+    // Block all normal app functionality
+    failWindow.on('closed', () => {
+      app.quit();
+    });
+    
+    return; // Stop all app initialization
+  }
+  
+  log.info('License system integrity verified');
+
+  // CRITICAL: Strict license validation - CANNOT BE BYPASSED
+  log.info('Performing license validation...');
+  const licenseResult = await enforceLicense(currentConfig);
+  
+  if (!licenseResult.valid) {
+    log.error('LICENSE VALIDATION FAILED:', licenseResult.error);
+    // Create license failure window
+    const failWindow = new BrowserWindow({
+      width: 800,
+      height: 700,
+      title: 'License Required',
+      resizable: false,
+      webPreferences: {
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      }
+    });
+    
+    await failWindow.loadFile(path.join(app.getAppPath(), 'assets', 'license-failure.html'));
+    
+    // Block all normal app functionality
+    failWindow.on('closed', () => {
+      app.quit();
+    });
+    
+    return; // Stop all app initialization
+  }
+
+  log.info('License validation successful');
+  
+  // Start periodic license re-validation in background (every hour)
+  startPeriodicValidation(currentConfig, () => {
+    log.error('License validation failed during runtime check');
+    if (mainWindow) {
+      mainWindow.loadFile(path.join(app.getAppPath(), 'assets', 'license-failure.html'));
+    }
+  });
+  
+  // Start periodic file integrity checks in background (every hour)
+  // This runs alongside license validation for double protection
+  startPeriodicIntegrityCheck(app.getAppPath(), (integrityInfo) => {
+    log.error('FILE INTEGRITY CHECK FAILED:', integrityInfo);
+    if (mainWindow) {
+      mainWindow.loadFile(path.join(app.getAppPath(), 'assets', 'license-failure.html'));
+      setTimeout(() => {
+        app.quit();
+      }, 3000);
+    }
+  });
+  
+  // Watch for file tampering during runtime (immediate detection)
+  watchLicenseFiles(app.getAppPath(), (tamperInfo) => {
+    log.error('LICENSE FILE TAMPERING DETECTED:', tamperInfo);
+    if (mainWindow) {
+      mainWindow.loadFile(path.join(app.getAppPath(), 'assets', 'license-failure.html'));
+      setTimeout(() => {
+        app.quit();
+      }, 3000);
+    }
+  });
+
   mainWindow = await createMainWindow(currentConfig);
 
   // Security hardening + privacy on the window's session
@@ -47,7 +144,11 @@ app.whenReady().then(async () => {
   // Load target URL
   const targetUrl = currentConfig.url || 'https://example.com';
   try {
-    await mainWindow.loadURL(targetUrl);
+    if (targetUrl === '__DEMO__') {
+      await mainWindow.loadFile(require('path').join(app.getAppPath(), 'assets', 'pages', 'demo.html'));
+    } else {
+      await mainWindow.loadURL(targetUrl);
+    }
   } catch (e) {
     log.error('Initial load failed, attempting offline fallback', e);
     if (currentConfig.offline?.preferSnapshot) {
@@ -252,6 +353,17 @@ app.whenReady().then(async () => {
     const p = getLatestSnapshotPath();
     if (p) { await mainWindow.loadFile(require('path').join(p, 'index.html')); return true; }
     return false;
+  });
+  ipcMain.handle('window:control', (_e, action) => {
+    try {
+      switch (action) {
+        case 'close': mainWindow?.close(); break;
+        case 'minimize': mainWindow?.minimize(); break;
+        case 'maximize': if (mainWindow?.isMaximized()) mainWindow.unmaximize(); else mainWindow?.maximize(); break;
+        default: break;
+      }
+      return true;
+    } catch { return false; }
   });
 
   // React to config changes

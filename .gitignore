@@ -4,6 +4,7 @@ node_modules/
 # Build outputs
 /dist/
 /out/
+/build/
 
 # Logs
 npm-debug.log*
@@ -17,3 +18,12 @@ yarn-error.log*
 # Env
 .env
 .env.*
+
+# CRITICAL: License & Config Protection
+# Never commit actual license credentials or user config
+config.json
+src/license-credentials.js
+src/license-integrity.js
+
+# Only commit examples
+!config.example.json

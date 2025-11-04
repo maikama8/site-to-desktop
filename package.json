@@ -13,7 +13,11 @@
     "lint": "eslint .",
     "test": "jest",
     "test:watch": "jest --watch",
-    "snapshot": "node scripts/snapshot.js"
+    "snapshot": "node scripts/snapshot.js",
+    "obfuscate": "javascript-obfuscator src --output build/obf --string-array true --compact true --control-flow-flattening true --dead-code-injection true",
+    "obfuscate:license": "javascript-obfuscator src/license-guard.js src/license-credentials.js src/license-integrity.js --output build/license --string-array-rotate true --string-array-shuffle true --string-array-wrappers-count 5 --string-array-threshold 1 --transform-object-keys true --unicode-escape-sequence true --control-flow-flattening true --control-flow-flattening-threshold 1 --dead-code-injection true --dead-code-injection-threshold 1 --debug-protection true --debug-protection-interval 2000 --disable-console-output true --self-defending true --compact true --simplify false",
+    "prebuild": "npm run obfuscate:license",
+    "predist": "npm run obfuscate:license"
   },
   "keywords": [
     "electron",
@@ -45,31 +49,41 @@
       "icon": "assets/icons/icon.ico"
     },
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Utility",
       "icon": "assets/icons/png"
     },
     "extraResources": [
-      { "from": "snapshots", "to": "snapshots", "filter": ["**/*"] }
+      {
+        "from": "snapshots",
+        "to": "snapshots",
+        "filter": [
+          "**/*"
+        ]
+      }
     ]
   },
   "devDependencies": {
     "electron": "^39.0.0",
     "electron-builder": "^24.9.1",
-    "icon-gen": "^3.0.0",
-    "sharp": "^0.33.4",
     "eslint": "^8.57.0",
     "eslint-config-standard": "^17.1.0",
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-n": "^16.4.0",
     "eslint-plugin-promise": "^6.1.1",
+    "icon-gen": "^3.0.0",
+    "javascript-obfuscator": "^4.1.0",
     "jest": "^29.7.0",
-    "playwright": "^1.48.2"
+    "playwright": "^1.48.2",
+    "sharp": "^0.33.4"
   },
   "dependencies": {
     "electron-log": "^5.2.4",
     "electron-store": "^8.1.0",
+    "electron-updater": "^6.3.9",
     "electron-window-state": "^5.0.3",
-    "electron-updater": "^6.3.9"
+    "node-machine-id": "^1.1.12"
   }
 }

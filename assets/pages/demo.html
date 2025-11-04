@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Demo Loader</title>
+  <style>body{font-family:system-ui;margin:0;padding:2rem} .box{max-width:720px;margin:auto;text-align:center} input,button{padding:8px} .row{display:flex;gap:8px;justify-content:center}</style>
+</head>
+<body>
+  <div class="box">
+    <h2>Preview any website</h2>
+    <p>Enter a URL and click Open to view it in the app.</p>
+    <div class="row">
+      <input id="u" placeholder="https://your-site.com" style="width:60%"/>
+      <button id="go">Open</button>
+    </div>
+  </div>
+  <script>
+    document.getElementById('go').addEventListener('click', async ()=>{
+      const v=document.getElementById('u').value.trim();
+      if(!v) return;
+      await window.siteToDesktop.offlineGo(v);
+    });
+  </script>
+</body>
+</html>

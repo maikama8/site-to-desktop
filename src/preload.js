@@ -23,5 +23,7 @@ contextBridge.exposeInMainWorld('siteToDesktop', {
   printDialog: () => ipcRenderer.invoke('print:dialog'),
   getLastUrl: () => ipcRenderer.invoke('nav:lastUrl'),
   offlineGo: (url) => ipcRenderer.invoke('nav:go', url),
-  openLatestSnapshot: () => ipcRenderer.invoke('snapshot:openLatest')
+  openLatestSnapshot: () => ipcRenderer.invoke('snapshot:openLatest'),
+  windowControl: (action) => ipcRenderer.invoke('window:control', action),
+  installerApply: (payload) => ipcRenderer.invoke('installer:apply', payload)
 });
