@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>No Internet</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 2rem; }
+    .box { max-width: 720px; margin: auto; text-align: center; }
+    button { padding: 8px 12px; }
+    .hint { color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>You’re offline</h1>
+    <p>We can’t reach the site right now. Check your connection and try again.</p>
+    <p class="hint">Last page: <span id="last">(detecting…)</span></p>
+    <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+      <button id="reload">Reload</button>
+      <button id="snapshot">Open Last Snapshot</button>
+    </div>
+    <p class="hint" id="status"></p>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    async function updateLast(){ try { const u = await window.siteToDesktop.getLastUrl?.(); $('last').textContent = u || '(home)'; } catch {} }
+    async function tryReload(){
+      $('status').textContent = 'Checking connection…';
+      const u = await window.siteToDesktop.getLastUrl?.();
+      try { await window.siteToDesktop.offlineGo?.(u); } catch {}
+    }
+    $('reload').addEventListener('click', tryReload);
+    $('snapshot').addEventListener('click', async ()=>{ try { await window.siteToDesktop.openLatestSnapshot?.(); } catch {} });
+    window.addEventListener('online', tryReload);
+    updateLast();
+  </script>
+</body>
+</html>

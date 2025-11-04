@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Print Options</title>
+  <style>body{font-family:system-ui;margin:0;padding:16px} label{display:block;margin:8px 0 4px} select,input{width:100%;padding:6px;box-sizing:border-box} .row{display:grid;grid-template-columns:1fr 1fr;gap:8px} .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}</style>
+</head>
+<body>
+  <h3>Print Options</h3>
+  <label>Printer</label>
+  <select id="printers"></select>
+  <div class="row">
+    <div>
+      <label>Copies</label>
+      <input id="copies" type="number" min="1" value="1" />
+    </div>
+    <div>
+      <label>Orientation</label>
+      <select id="landscape"><option value="false">Portrait</option><option value="true">Landscape</option></select>
+    </div>
+  </div>
+  <label><input id="background" type="checkbox" checked/> Print backgrounds</label>
+  <div class="actions">
+    <button id="dialog">System Dialog…</button>
+    <button id="print">Print</button>
+  </div>
+  <script>
+    const qs = (id) => document.getElementById(id);
+    async function loadPrinters(){
+      const list = await window.siteToDesktop.getPrinters?.();
+      const sel = qs('printers'); sel.innerHTML='';
+      (list||[]).forEach(p=>{ const o=document.createElement('option'); o.value=p.name; o.textContent=p.displayName || p.name; sel.appendChild(o); });
+    }
+    async function doPrint(){
+      const opts = {
+        deviceName: qs('printers').value,
+        copies: parseInt(qs('copies').value,10)||1,
+        landscape: qs('landscape').value==='true',
+        printBackground: qs('background').checked
+      };
+      await window.siteToDesktop.printWithOptions?.(opts);
+    }
+    async function openDialog(){
+      await window.siteToDesktop.printDialog?.();
+    }
+    document.getElementById('print').addEventListener('click', doPrint);
+    document.getElementById('dialog').addEventListener('click', openDialog);
+    loadPrinters();
+  </script>
+</body>
+</html>

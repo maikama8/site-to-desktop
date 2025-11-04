@@ -1,0 +1,75 @@
+{
+  "name": "site-to-desktop",
+  "version": "1.1.0",
+  "description": "Wrap any website into a cross-platform desktop app (Windows, macOS, Linux) using Electron, with offline snapshot fallback and rule-based controls.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "start:profile": "node scripts/start-profile.js",
+    "build": "electron-builder --dir",
+    "dist": "electron-builder",
+    "icons": "node scripts/generate-icons.js --input=assets/icon.png --out=assets/icons",
+    "lint": "eslint .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "snapshot": "node scripts/snapshot.js"
+  },
+  "keywords": [
+    "electron",
+    "webview",
+    "desktop",
+    "wrapper",
+    "offline",
+    "snapshot",
+    "kiosk",
+    "tray"
+  ],
+  "author": "Oseni Abdulrasheed (Zarachtech)",
+  "license": "MIT",
+  "build": {
+    "appId": "com.zarachtech.sitetodesktop",
+    "productName": "Site to Desktop",
+    "copyright": "© Zarachtech",
+    "files": [
+      "**/*",
+      "!node_modules/**/{test,__tests__}/**",
+      "!**/*.map"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icons/icon.icns"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icons/icon.ico"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Utility",
+      "icon": "assets/icons/png"
+    },
+    "extraResources": [
+      { "from": "snapshots", "to": "snapshots", "filter": ["**/*"] }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^24.9.1",
+    "icon-gen": "^3.0.0",
+    "sharp": "^0.33.4",
+    "eslint": "^8.57.0",
+    "eslint-config-standard": "^17.1.0",
+    "eslint-plugin-import": "^2.29.1",
+    "eslint-plugin-n": "^16.4.0",
+    "eslint-plugin-promise": "^6.1.1",
+    "jest": "^29.7.0",
+    "playwright": "^1.48.2"
+  },
+  "dependencies": {
+    "electron-log": "^5.2.4",
+    "electron-store": "^8.1.0",
+    "electron-window-state": "^5.0.3",
+    "electron-updater": "^6.3.9"
+  }
+}

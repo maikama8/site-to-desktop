@@ -1,0 +1,155 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'"> 
+    <title>Preferences</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 16px; }
+      h1 { font-size: 18px; margin: 0 0 12px; }
+      .section { margin-bottom: 16px; }
+      label { display:block; font-size: 12px; color:#666; margin: 8px 0 4px; }
+      input, textarea, select { width: 100%; padding: 8px; box-sizing: border-box; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .actions { display:flex; gap:8px; justify-content: flex-end; margin-top: 16px; }
+      button { padding: 8px 12px; }
+      small { color:#666; }
+      .badge { background:#eee; padding:2px 6px; border-radius:8px; font-size:12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Preferences <span id="profile" class="badge"></span></h1>
+
+    <div class="section">
+      <label>Profile</label>
+      <div class="row">
+        <select id="profiles"></select>
+        <div class="actions">
+          <button id="switchProfile">Switch</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="row">
+        <div>
+          <label>URL</label>
+          <input id="url" placeholder="https://example.com" />
+        </div>
+        <div>
+          <label>Title</label>
+          <input id="title" placeholder="Site to Desktop" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Width</label>
+          <input id="width" type="number" />
+        </div>
+        <div>
+          <label>Height</label>
+          <input id="height" type="number" />
+        </div>
+      </div>
+      <div>
+        <label><input id="kiosk" type="checkbox" /> Kiosk mode</label>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Rules: Allow (one pattern per line)</label>
+      <textarea id="allow" rows="4" placeholder="*://*.example.com/*"></textarea>
+      <label>Rules: Deny (one pattern per line)</label>
+      <textarea id="deny" rows="4" placeholder="*://*.ads/*"></textarea>
+      <small>Patterns support * wildcard. External links are denied by default unless allowed.</small>
+    </div>
+
+    <div class="section">
+      <label>Privacy</label>
+      <div>
+        <label><input id="p_block3p" type="checkbox"/> Block third-party cookies</label>
+        <label><input id="p_https" type="checkbox"/> HTTPS-only (upgrade/block http)</label>
+        <label>Geolocation
+          <select id="p_geo">
+            <option value="deny">Deny</option>
+            <option value="ask">Ask</option>
+            <option value="allow">Allow</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Live preview</label>
+      <div class="row">
+        <textarea id="live_css" rows="3" placeholder="/* CSS */"></textarea>
+        <textarea id="live_js" rows="3" placeholder="// JS"></textarea>
+      </div>
+      <div class="actions">
+        <button id="apply_css">Apply CSS</button>
+        <button id="apply_js">Apply JS</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="save">Save</button>
+      <button id="reload">Reload</button>
+    </div>
+
+    <script>
+      const qs = (id) => document.getElementById(id);
+      async function load() {
+        const { config, currentProfile, profiles } = await window.siteToDesktop.getConfig();
+        qs('profile').textContent = currentProfile;
+        const sel = qs('profiles');
+        sel.innerHTML = '';
+        const opts = (profiles && profiles.length ? profiles : [currentProfile]);
+        for (const name of opts) {
+          const o = document.createElement('option');
+          o.value = name; o.textContent = name;
+          if (name === currentProfile) o.selected = true;
+          sel.appendChild(o);
+        }
+        qs('url').value = config.url || '';
+        qs('title').value = config.title || '';
+        qs('width').value = config.width || 1200;
+        qs('height').value = config.height || 800;
+        qs('kiosk').checked = !!config.kiosk;
+        qs('allow').value = (config.rules?.allow || []).join('\n');
+        qs('deny').value = (config.rules?.deny || []).join('\n');
+        qs('p_block3p').checked = !!(config.privacy?.blockThirdPartyCookies);
+        qs('p_https').checked = !!(config.privacy?.httpsOnly);
+        qs('p_geo').value = (config.privacy?.geolocation || 'deny');
+      }
+      async function save() {
+        const partial = {
+          url: qs('url').value.trim(),
+          title: qs('title').value.trim(),
+          width: parseInt(qs('width').value, 10) || 1200,
+          height: parseInt(qs('height').value, 10) || 800,
+          kiosk: qs('kiosk').checked,
+          rules: {
+            allow: qs('allow').value.split('\n').map(s=>s.trim()).filter(Boolean),
+            deny: qs('deny').value.split('\n').map(s=>s.trim()).filter(Boolean)
+          },
+          privacy: {
+            blockThirdPartyCookies: qs('p_block3p').checked,
+            httpsOnly: qs('p_https').checked,
+            geolocation: qs('p_geo').value
+          }
+        };
+        await window.siteToDesktop.updateConfig(partial);
+        await load();
+      }
+      qs('save').addEventListener('click', save);
+      qs('reload').addEventListener('click', load);
+      qs('apply_css').addEventListener('click', async () => { await window.siteToDesktop.liveInject('css', qs('live_css').value); });
+      qs('apply_js').addEventListener('click', async () => { await window.siteToDesktop.liveInject('js', qs('live_js').value); });
+      qs('switchProfile').addEventListener('click', async () => {
+        const name = qs('profiles').value;
+        await window.siteToDesktop.switchProfile(name);
+      });
+      load();
+    </script>
+  </body>
+</html>
